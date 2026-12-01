@@ -1,0 +1,17 @@
+{
+  "dual-ai-git-safety-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/git-safety-guard.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

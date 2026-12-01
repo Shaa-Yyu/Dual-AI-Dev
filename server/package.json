@@ -1,0 +1,7 @@
+{
+  "name": "dual-ai-dev-codex-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency Node.js MCP Stdio bridge for Antigravity <-> local Codex CLI collaboration"
+}

@@ -1,0 +1,7 @@
+node_modules/
+.dual-ai/
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.local

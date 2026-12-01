@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "codex-bridge": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/server/index.mjs",
+        "--data-dir",
+        "${PLUGIN_DATA}"
+      ],
+      "env": {
+        "CODEX_DEFAULT_MODEL": "gpt-5.6-sol"
+      }
+    }
+  }
+}

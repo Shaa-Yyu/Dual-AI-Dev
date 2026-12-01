@@ -1,0 +1,17 @@
+{
+  "name": "dual-ai-dev",
+  "displayName": "Dual-AI Dev · Gemini × Codex Collaborative Workflow",
+  "version": "1.0.0",
+  "description": "Local-first Dual-AI collaborative development workflow (Antigravity/Gemini + local Codex CLI via zero-dependency MCP bridge) with pre-start model selection, isolated shared workspace, read-only structured code review, durable resume state, and hard Git guardrails.",
+  "author": {
+    "name": "Shaa-Yyu",
+    "url": "https://github.com/Shaa-Yyu"
+  },
+  "homepage": "https://github.com/Shaa-Yyu/dual-ai-dev",
+  "repository": "https://github.com/Shaa-Yyu/dual-ai-dev",
+  "suggestedPrompts": [
+    "Check dual-ai-dev bridge health and probe both read-only and workspace-write Codex sandboxes",
+    "Start a new Dual-AI task in the shared workspace: recommend models first and wait for my selection",
+    "List unfinished Dual-AI runs and resume from the last handoff checkpoint"
+  ]
+}

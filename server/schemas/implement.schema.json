@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "summary",
+    "architecture_concerns",
+    "files_changed_summary",
+    "commands_run",
+    "risks"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["completed", "architecture_blocked", "blocked"]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "architecture_concerns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "severity", "detail", "proposal"],
+        "properties": {
+          "title": { "type": "string" },
+          "severity": { "type": "string", "enum": ["Critical", "High", "Medium"] },
+          "detail": { "type": "string" },
+          "proposal": { "type": "string" }
+        }
+      }
+    },
+    "files_changed_summary": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "commands_run": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["command", "passed", "note"],
+        "properties": {
+          "command": { "type": "string" },
+          "passed": { "type": "boolean" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "risks": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}
