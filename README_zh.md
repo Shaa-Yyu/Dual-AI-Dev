@@ -1,7 +1,7 @@
-<h1 align="center">Dual-AI Dev</h1>
+<h1 align="center">Multi-Agent Dev（<code>dual-ai-dev</code> v2.0）</h1>
 
 <p align="center">
-  <strong>本地优先的 Gemini（Antigravity）× Codex（GPT）双 AI 协作开发插件 —— Antigravity 单一入口、零依赖 Node MCP 桥接、开工前模型推荐自选、只读独立审查与硬 Git 门禁。</strong>
+  <strong>本地优先的 Antigravity × Codex CLI × DeepSeek Harness 多 Agent 协同平台 —— Antigravity 单一入口、零运行时依赖 MCP 桥接、Git/通用双模式工作区、受控并行与交叉互审、三大标准化交付协议，以及 Antigravity 侧边栏「多 Agent 任务树」MCP App 实时看板。</strong>
 </p>
 
 <p align="center">
@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Antigravity%20Plugin-2563EB" alt="Antigravity Plugin" />
-  <img src="https://img.shields.io/badge/Bridge-Zero--Dep%20Node%20MCP-059669" alt="Zero-Dep Node MCP" />
+  <img src="https://img.shields.io/badge/Version-2.0.0-2563EB" alt="Version 2.0.0" />
+  <img src="https://img.shields.io/badge/Platform-Antigravity%20Plugin%20%2B%20MCP%20App-059669" alt="Antigravity Plugin" />
+  <img src="https://img.shields.io/badge/Engines-Gemini%20%C3%97%20Codex%20%C3%97%20DSH-7C3AED" alt="Three-Way Engines" />
   <img src="https://img.shields.io/badge/Node.js-18%2B-339933" alt="Node.js 18+" />
-  <img src="https://img.shields.io/badge/Codex%20CLI-Local%20Subscription-111827" alt="Codex CLI" />
   <img src="https://img.shields.io/badge/License-MIT-F59E0B" alt="MIT License" />
 </p>
 
@@ -20,38 +20,38 @@
 
 ## 项目简介
 
-**Dual-AI Dev (`dual-ai-dev`)** 是一个轻量、零外部依赖的 **Antigravity 插件**，将 **「双 AI 协作开发工作流 V1.1」** 完整工程化落地到本地环境。它通过本地 MCP Server 桥接 **Gemini（Antigravity）** 与本机 **Codex CLI（GPT）**，**直接复用现有的 Google AI Pro + ChatGPT Plus 订阅额度，无需额外购买 API Key**。
+**Multi-Agent Dev（`dual-ai-dev` v2.0）** 在原 Gemini × Codex V1.1 双 AI 协同插件基础上升级重构为 **三方本机多 Agent 协同平台**，通过本地 MCP Server（`multi-agent-bridge`）统一调度 **Antigravity（Gemini）**、本机 **Codex CLI** 与本机 **DeepSeek Harness（`dsh`）**，直接复用本机订阅与 OpenCode Go / DeepSeek 凭据，无需额外购买 API Key。
 
-你只需要在 Antigravity 对话框里提出需求、选定推荐模型，两个 Agent 就会在专用共享工作区的独立 Git 分支上自动串行接力，最终在**同一个对话里直接给出经过实跑验证和独立审查的完整交付**。
+你只需要在 Antigravity 对话中提出需求与交付方式，开工前确认分工、协作模式与模型选择（Phase 0），即可在 **Antigravity 侧边栏「多 Agent 任务树」** 里实时追踪所有子任务状态，并在同一对话中获得经过实跑验证和交叉核验的完整交付。
 
-### 角色分工
+### 三方角色分工与默认模型策略
 
-| 角色 | 核心职责 |
-|---|---|
-| **人类开发者** | 需求确认、开工前模型选择、重大技术/架构决策、最终验收与 Git 合并 |
-| **Gemini（Antigravity）** | 总控编排者 & 工程执行者 —— 项目骨架、低风险 CRUD、前端开发、OpenAPI 客户端生成、浏览器联调/E2E、按审查报告修复问题 |
-| **Codex（GPT CLI）** | 核心业务开发者 & 独立审查者 —— 架构检查、核心 Service、事务与并发、鉴权与权限、安全逻辑、高风险/集成测试、只读独立代码审查与修复核验 |
+| Agent | 默认模型与切换规则 | 默认擅长职责 |
+|---|---|---|
+| **Antigravity（Gemini）** | **当前对话模型**（`browser` 子代理默认 `flash`） | **总控编排者 & 最终交付负责人** —— Phase 0 规划与确认、驱动侧边栏任务树、脚手架/前端/HTML·PPT 开发、调度 `browser` 子代理实渲染截屏视觉验收、修复审查问题、汇总最终交付 |
+| **Codex CLI** | **`gpt-6.3-astra`**，开工前提供建议思考强度（**默认中低** `low`/`medium`，复杂攻坚才建议 `high`） | **高严谨核心工程师 & 独立审查官** —— 架构可行性检查（遇重大分歧返回 `architecture_blocked`）、核心后端/事务并发/鉴权安全、高风险测试、只读独立代码审查与修复核验 |
+| **DeepSeek Harness（`dsh`）** | **`opencode-go/deepseek-v4.1-flash`**（锁定 OpenCode Go 套餐 V4.1 Flash，**绝不自动切换其他模型**，仅人工指定时才切换） | **高速调研/文档主力 & 并行执行/交叉互审者** —— 快速资料调研、结构化报告与中文文案/大纲起草、在独立子目录或 `git worktree` 与 Codex 并行开发、与 Codex 并发交叉互审 |
 
 ---
 
-## 核心特性
+## V2.0 核心特性
 
-- **Antigravity 单一入口，自动串行接力**：阶段 0 确认需求与模型后，自动串联 `开发 → 只读审查 → 修复 → 增量核验`；仅在**重大架构异议、验证/限流阻塞、超出最大修复轮次或最终验收**时暂停交由人类决策。
-- **开工前模型推荐与自选确认**：开工前自动读取 `.dual-ai/config.json` 中**本机已实测可用的模型清单**与三档预设（`economy` 省额度 / `balanced` 均衡 / `deep` 高强度），给出 Antigravity 侧推荐档位与 Codex 分阶段模型配置，等你选定后再动工；若指定清单外新模型，可先做轻量活体探活避免被服务端拒服。
-- **双 AI 专用公用工作区白名单**：将协作项目集中隔离在纯英文共享工作区（如 `H:\DualAI-Workspace` 或 `~/DualAI-Workspace`），桥接器强制拦截任何指向白名单之外目录的请求，物理隔离个人其他目录。
-- **零外部依赖本地 MCP 桥接（`codex-bridge`）**：纯 Node.js ESM 实现标准 MCP Stdio 协议，无需 `npm install`。直接以 `node -> @openai/codex/bin/codex.js` 方式拉起（避开 Windows `cmd.exe` 引号转义与中文乱码坑），Prompt 经 UTF-8 `stdin` 传入，并采用 **`start / long-poll（最长 60s） / cancel` 异步机制**彻底杜绝长任务超时。
-- **CLI 事件流为事实来源 + 确定性落盘 `docs/REVIEW.md`**：
-  - `session_id`、限流状态、模型拒绝、token 用量与退出码全部直接从 Codex CLI 的 JSONL 事件流与进程退出码解析，绝不轻信模型口头自述。
-  - 审查（阶段 4）与核验（阶段 6）全程运行在 Codex `-s read-only` 只读沙箱，通过 `--output-schema` 返回带文件、行号与严重级别的结构化发现，再由桥接器确定性渲染并写入 V1.1 标准 8 列表格 `docs/REVIEW.md`。
-- **4 类全量 Git 变更审计 + 防“删测试假通过”门禁**：
-  - 基于独立任务分支的 `baseCommit`，完整核算 **已提交（`base..HEAD`）、已暂存、未暂存、未跟踪** 4 类文件，严格校验 `allowed_paths` / `forbidden_paths` 越界。
-  - 自动检测测试文件删除或新增跳过标记（`test.skip`、`xit`、`@Disabled`、`@pytest.mark.skip` 等）。
-  - 内置按仓库串行互斥锁（含僵尸 PID 恢复）与持久化任务状态（`.dual-ai/runs/<run_id>/state.json`），中断或限流后可从上次交接点无缝续跑。
-  - `codex_run_verification` 实跑构建/测试/Lint 命令并记录真实退出码与日志摘要。
-- **三层纵深安全边界**：
-  - **Antigravity `hooks.json`**：`PreToolUse` 钩子拦截 Antigravity 侧的破坏性 Git 命令（`git reset --hard`、`git push --force`、`git branch -D`、`git clean -f`、`git rebase`），强制人工确认。
-  - **Codex CLI 自身沙箱**：阶段 2 使用 `workspace-write`，阶段 4/6 使用 `read-only`。
-  - **MCP 桥接器**：守住工作区白名单、工作区洁净交接、路径边界与报告落盘。
+- **双模式工作区（Git 代码仓 + 通用任务目录）**：
+  - **Git 模式**：独立任务分支、洁净交接检查、4 类全量 Git 变更核算（`committed` / `staged` / `unstaged` / `untracked`）、路径越界审计、防删测试门禁与确定性写入 `docs/REVIEW.md`。
+  - **通用任务模式**：面向调研、文档、PPT/HTML、数据处理等非 Git 任务，基于启动前/后目录文件快照（`added` / `modified` / `deleted`）做越界审计与预期产物存在性校验。
+- **三种协作范式 + 受控并行**：
+  - 支持 **串行接力（`serial`）**、**并行分治（`parallel`）**、**交叉互审（`cross_review`）**，Phase 0 按需求推荐并确认。
+  - 只读任务（`review` / `verify` / `research`）无锁并发；写入任务（`implement` / `deliver`）按目标目录加细粒度互斥锁，通过 `target_subdir` 或 `worktree_branch` 实现安全并行写。
+  - `multi_poll_tasks` 支持多任务并发长轮询（最长 55 秒），任意子任务完成或阻塞立即返回。
+- **DeepSeek Harness 1+3 融合驱动（复用 OpenCode Go 套餐）**：
+  - 运行时通过 `--patch` 自动同步本机 `dsh` 的 `opencode-go` / `opencode` 路由与凭据，自动修复 Windows ESM 裸路径与 `x-opencode-session` 请求头，并设置无头 `sandbox-policy` + `approval: never`。
+  - 内置轻量自定义 Cordis Runner（`server/dsh-cordis-runner/`）提供原生 **JSONL 实时事件流 + `sessionId` 续聊**，并保留向标准 `dsh-headless` 自动回退的保险丝。
+- **Antigravity 侧边栏「多 Agent 任务树」MCP App（`ui://multi-agent/task-tree.html`）**：
+  - 同时注册 `aux_pane`（侧边栏）与 `global`（左侧全局入口），实时展示父子节点层级、Agent 与模型徽章、运行状态灯、实时活动流、变更文件/产物点击直达 Antigravity `fileView` 预览、交付验收清单及在线中止子任务。
+- **三大内置交付方式规范**：
+  1. **Git 代码仓库交付（`code_repo`）**：独立分支 + 实跑测试退出码 + 防删测试 + 单审或 Codex × DSH 交叉互审 `docs/REVIEW.md`。
+  2. **PPT / HTML 交互页面交付（`ppt_html`）**：实产出文件 + 强制委派 `browser` 子代理实渲染截屏做排版与视觉验收。
+  3. **结构化文档 / 研究报告交付（`doc_report`）**：`.md` / `.docx` / `.pdf` / `.xlsx` / `.csv` + 来源/数据/文件存在性核验清单。
 
 ---
 
@@ -59,140 +59,66 @@
 
 ```mermaid
 flowchart TD
-    Human["人类开发者\n（Antigravity 单一入口）"] --> AGY["Antigravity / Gemini\n总控编排 + 工程执行\n（dual-ai-workflow Skill + Git 安全 Hook）"]
-    AGY -->|"本地 MCP Stdio\n（start / long-poll / audit / verify）"| Bridge["codex-bridge MCP Server\n（零依赖 Node.js ESM）"]
-    Bridge -->|"工作区白名单\n串行锁 + 4 类 Git 审计"| Repo["双 AI 专用公用工作区\n<WorkspaceRoot>/projects/<repo>\n（独立 Git 任务分支）"]
-    Bridge -->|"直连 node -> codex.js\nstdin 传参 + --json + --output-schema"| Codex["本机 Codex CLI\n-s workspace-write（阶段 2）\n-s read-only（阶段 4 & 6）"]
-    Codex -->|"JSONL 事件流 +\n结构化发现 JSON"| Bridge
-    Bridge -->|"确定性渲染落盘"| Review["docs/REVIEW.md +\n.dual-ai/runs/<run_id>/state.json"]
+    User["人类开发者\n（Antigravity 单一入口：提需求 + 交付方式）"] --> AGY["Antigravity / Gemini\n总控编排 + 交付验收\n（dual-ai-workflow Skill + Git 安全钩子）"]
+    AGY -->|"MCP Stdio（9 个 multi_* 工具）"| Bridge["multi-agent-bridge MCP Server\n（Node.js ESM + MCP Resources）"]
+    Bridge -.->|"MCP App（ui://multi-agent/task-tree.html）"| Sidebar["Antigravity 侧边栏\n多 Agent 任务树"]
+    Bridge -->|"codex exec --json\n--output-schema"| Codex["本机 Codex CLI\n默认：gpt-6.3-astra\n（默认中低思考强度）"]
+    Bridge -->|"dsh --profile headless --patch\n自定义 Cordis Runner + 自动回退"| DSH["本机 DeepSeek Harness\n锁定：opencode-go/deepseek-v4.1-flash\n（OpenCode Go / DeepSeek）"]
+    Bridge -->|"细粒度读写锁 +\nGit/快照双模式审计"| WS["允许的工作区\nDualAI（projects/ & tasks/）\n+ 白名单既有项目目录"]
 ```
 
 ---
 
-## 两种工作流模式
+## `multi-agent-bridge` MCP 工具清单
 
-### 1. 全新项目完整流程（V1.1 阶段 0 → 6）
-1. **阶段 0（人类 + Gemini）**：确认需求范围、技术架构、模块归属与模型选择。
-2. **阶段 1（Gemini）**：搭建前后端骨架、数据库与迁移、基础测试、OpenAPI 自动导出、`AGENTS.md` / `.agents/rules/project.md` / `docs/PLAN.md` 与低风险 CRUD → 提交 `chore: initialize project`。
-3. **阶段 2（Codex `implement`）**：先审 `PLAN.md`/模型/迁移（发现重大架构问题立即返回 `architecture_blocked` 暂停请示），完成核心 Service/鉴权/事务/集成测试 → 审计并实跑验证 → 提交 `feat: implement backend core`。
-4. **阶段 3（Gemini + `browser` 子代理）**：由后端重新生成 `docs/openapi.json` 及前端类型客户端，完成页面、权限路由与真实浏览器 E2E 联调 → 提交 `feat: implement frontend and integration`。
-5. **阶段 4（Codex `review` · 只读）**：基于完整 Git Diff 独立审查 → 桥接器自动写入 `docs/REVIEW.md`。
-6. **阶段 5（Gemini）**：按 `Critical → High → Medium → Low` 顺序修复，跑全量验证与测试完整性审计 → 提交 `fix: resolve review findings`。
-7. **阶段 6（Codex `verify` · 只读）**：只核验阶段 5 修复 Diff + `docs/REVIEW.md` + 实跑测试日志（避免重复全量审查省额度）→ 在原对话输出最终交付验收报告。
-
-### 2. 既有项目增量闭环（小功能 / 修 Bug / 冒烟验收）
-`阶段 0（确认需求与选模型）→ Gemini 改动与实跑验证 → Codex 只读审查（桥接器写 docs/REVIEW.md）→ Gemini 修复（如有发现）→ Codex 只读核验 → 原对话交付汇总`
-
----
-
-## `codex-bridge` MCP 工具清单
+### 模型可见工具（9 个）
 
 | 工具名 | 说明 |
 |---|---|
-| `codex_check_health` | 检查 Node、Git、Codex CLI、工作区配置，并支持只读/写入双沙箱活体探活 |
-| `codex_workspace_config` | 读取/更新已实测模型清单、预设档位（`economy` / `balanced` / `deep`）及列出可续跑任务 |
-| `codex_init_run` | 初始化或续跑持久化任务，校验工作区洁净度，锁定 `baseCommit` 与用户所选模型 |
-| `codex_start_task` | 启动异步 Codex `implement` / `review` / `verify` 任务（自动加仓库串行锁并注入 Schema） |
-| `codex_poll_task` | 长轮询（最长 60 秒）获取实时活动进度或终态结果（含 4 类 Git 审计与 `docs/REVIEW.md` 结果） |
-| `codex_cancel_task` | 终止运行中的 Codex 进程树并释放仓库锁 |
-| `codex_audit_git` | 按需执行 4 类 Git 变更核算、路径边界检查与防删测试校验 |
-| `codex_run_verification` | 实跑构建/测试/Lint 命令并将真实退出码与日志尾部写入任务状态 |
+| `multi_check_health` | 检查 Node、Git、Codex CLI、DSH CLI、OpenCode Go 目录与工作区，支持对 Codex 与 DSH 发起只读/写入双沙箱活体探活 |
+| `multi_workspace_config` | 读取/更新模型清单、预设、白名单目录、实时同步的 DSH 套餐目录及历史可续跑任务 |
+| `multi_init_run` | 初始化或续跑任务（自动识别 `git` / `general` 模式），锁定模型、协作模式、交付验收清单与初始任务树 |
+| `multi_task_tree` | 更新任务树节点/交付清单并打开或刷新 Antigravity 侧边栏「多 Agent 任务树」MCP App |
+| `multi_start_task` | 统一派发 Codex 或 DSH 子任务（`implement` / `review` / `verify` / `research` / `deliver`），支持 `target_subdir` 与 `worktree_branch` |
+| `multi_poll_tasks` | 单任务或多任务并发长轮询（最长 55 秒），任意任务完成/阻塞即返回实时进度与审计结果 |
+| `multi_cancel_task` | 终止运行中的子任务进程树、释放写锁并更新任务树节点状态 |
+| `multi_audit_changes` | 执行 Git 4 类审计 + 防删测试校验，或非 Git 目录快照差异 + 产物存在性校验 |
+| `multi_run_verification` | 实跑构建/测试/Lint/脚本校验命令，将真实退出码与日志写入任务状态 |
+
+### 侧边栏 UI 专用隐藏工具（`visibility: ["app"]`）
+
+- `app_get_task_tree`：供侧边栏任务树自动轮询刷新最新节点与活动流。
+- `app_cancel_job`：支持在侧边栏直接点击中止运行中的子任务。
 
 ---
 
-## 环境前提
-
-- **Antigravity 桌面版**（搭配 Google AI Pro 或可用账号）
-- **本机 Codex CLI**（`@openai/codex`，已通过 `codex login` 登录 ChatGPT Plus 或配置好模型提供方）
-- **Node.js 18+**（已在 Node.js 24 验证通过）
-- **Git**
-
----
-
-## 快速开始
-
-### Windows 一键安装
+## 快速开始（Windows）
 
 ```powershell
-git clone https://github.com/Shaa-Yyu/dual-ai-dev.git
-cd dual-ai-dev
+git clone https://github.com/Shaa-Yyu/Dual-AI-Dev.git
+cd Dual-AI-Dev
 
-# 默认共享工作区：%USERPROFILE%\DualAI-Workspace
-# 默认模型：gpt-5.6-sol（可按你本机登录态实际可用模型修改）
+# 可选：重新构建单文件侧边栏任务树 MCP App 前端
+npm --prefix .\ui install
+npm --prefix .\ui run build
+
+# 一键安装至 %USERPROFILE%\.gemini\config\plugins\dual-ai-dev 并初始化共享工作区
 powershell -ExecutionPolicy Bypass -File .\install.ps1
-
-# 或指定纯英文路径的共享工作区与默认模型：
-powershell -ExecutionPolicy Bypass -File .\install.ps1 `
-  -WorkspaceRoot "H:\DualAI-Workspace" `
-  -DefaultModel "gpt-5.6-sol"
 ```
 
-安装脚本会自动完成：
-1. 自动探测本机 `node`、`git` 与 `@openai/codex/bin/codex.js`；
-2. 初始化公用工作区（`<WorkspaceRoot>\.dual-ai\`、`_templates\`、`projects\`）并生成 `.dual-ai\config.json`（重装时保留已有自定义配置）；
-3. 将插件安装至 `%USERPROFILE%\.gemini\config\plugins\dual-ai-dev`，生成绑定本机绝对路径的 `mcp_config.json` 与根目录 `hooks.json`。
+安装脚本会自动探测本机 `node`、`git`、新版 **Codex Desktop `codex.exe`**（回退至 npm `@openai/codex`）、**`@deepseek-ai/dsh`** 以及 `~/.dsh/profiles/desktop/cordis.patch.yml`，初始化 `D:\AI\Workspaces\DualAI`（`projects/`、`tasks/`、`.dual-ai/`）并写入绑定本机路径的 `mcp_config.json` 与 `hooks.json`。
 
-### macOS / Linux 手动安装
-
-1. 将本仓库复制到 `~/.gemini/config/plugins/dual-ai-dev`。
-2. 创建公用工作区目录（如 `mkdir -p ~/DualAI-Workspace/projects`）。
-3. 编辑 `~/.gemini/config/plugins/dual-ai-dev/mcp_config.json`，配置 `DUAL_AI_WORKSPACE_ROOT`、`CODEX_DEFAULT_MODEL`（必要时指定 `CODEX_ENTRY` 指向 `@openai/codex/bin/codex.js`）。
-
-### 安装后在 Antigravity 中的使用步骤
-
-1. **重启/重载 Antigravity 桌面版**，确认 `dual-ai-dev` 插件与 `codex-bridge` MCP 服务已加载。
-2. 在 Antigravity 左侧 **Projects** 标题栏点击 **`📁+`（添加文件夹）**，选择你的公用工作区 `DualAI-Workspace`。
-3. **里程碑 1 验收（桌面版 MCP 连通性与双沙箱探测）**：
-   在 `DualAI-Workspace` 中新开对话发送：
-   > 调用 `codex_check_health`（`probe_live: true, test_sandboxes: true`），验证 Antigravity 桌面版拉起的 MCP 进程下只读与写入双沙箱是否均正常。
-4. **里程碑 2 验收（既有仓库端到端闭环）**：
-   将一个 Git 项目 `clone` 或 `git worktree` 到 `<WorkspaceRoot>/projects/<repo>` 并切出独立任务分支，随后在 Antigravity 对话中提出一个小改动需求，体验 **推荐选模型 → Gemini 改代码 → Codex 只读审查落盘 `REVIEW.md` → Gemini 修复 → Codex 核验 → 原对话交付汇总** 全链路。
-
----
-
-## 目录结构
-
-```text
-dual-ai-dev/
-├── plugin.json                        # Antigravity 插件清单
-├── mcp_config.json                    # MCP 服务配置模板
-├── hooks.json                         # Antigravity PreToolUse Git 安全钩子配置
-├── install.ps1                        # Windows 一键安装与工作区初始化脚本
-├── hooks/
-│   └── git-safety-guard.mjs           # 破坏性 Git 命令拦截脚本
-├── server/
-│   ├── index.mjs                      # MCP Server 入口与 8 个核心工具
-│   ├── mcp-stdio.mjs                  # 零依赖 JSON-RPC 2.0 Stdio 传输层
-│   ├── codex-runner.mjs               # 直连 node -> codex.js 启动器与 JSONL 解析器
-│   ├── git-guard.mjs                  # 4 类 Git 审计、测试完整性校验与命令验证器
-│   ├── review-renderer.mjs            # V1.1 8 列 docs/REVIEW.md 确定性渲染器
-│   ├── state-store.mjs                # 持久化交接状态与仓库串行互斥锁
-│   ├── config.mjs                     # 工作区白名单与分阶段模型预设解析
-│   └── schemas/                       # 严格 JSON Schema（implement / review / verify）
-├── skills/
-│   └── dual-ai-workflow/
-│       ├── SKILL.md                   # V1.1 编排状态机与开工前选模型规则
-│       └── templates/                 # AGENTS.md、project-rule.md、PLAN.md 精简模板
-└── tests/
-    └── run-tests.mjs                  # 自动化单元测试与 MCP 端到端测试
-```
+安装后在 Antigravity 的 **MCP Servers** 中刷新 `dual-ai-dev_multi-agent-bridge`（或重启客户端）即可使用。
 
 ---
 
 ## 运行自动化测试
 
-零外部依赖，直接使用 Node.js 内置测试运行器：
+运行时零外部依赖，直接使用 Node.js 内置测试运行器：
 
 ```bash
 node --test tests/run-tests.mjs
 ```
-
----
-
-## 路线图
-
-- **v1.0（当前版本）**：完成 Antigravity → MCP 桥接 → Codex CLI 串行闭环、开工前模型推荐自选、专用公用工作区隔离、只读结构化审查 + 确定性落盘 `docs/REVIEW.md`、4 类 Git 变更审计、防删测试门禁与断点续跑。
-- **v2.0（规划中）**：可选 Antigravity 侧边栏 MCP App 交付看板（实时展示阶段状态灯、Codex 事件流、`REVIEW.md` 问题进度条与消耗统计）以及多技术栈通用脚手架预设。
 
 ---
 

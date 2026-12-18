@@ -1,17 +1,14 @@
 {
   "name": "dual-ai-dev",
-  "displayName": "Dual-AI Dev · Gemini × Codex Collaborative Workflow",
-  "version": "1.0.0",
-  "description": "Local-first Dual-AI collaborative development workflow (Antigravity/Gemini + local Codex CLI via zero-dependency MCP bridge) with pre-start model selection, isolated shared workspace, read-only structured code review, durable resume state, and hard Git guardrails.",
+  "displayName": "Multi-Agent Dev · Antigravity × Codex × DSH",
+  "version": "2.0.0",
+  "description": "Local-first Multi-Agent collaborative platform bridging Antigravity (Gemini), local Codex CLI, and local DeepSeek Harness (reusing OpenCode Go & DeepSeek credentials) with dual-mode Git/general workspaces, controlled parallel execution, cross-review, standardized delivery protocols, and an interactive Antigravity sidebar Task Tree MCP App.",
   "author": {
-    "name": "Shaa-Yyu",
-    "url": "https://github.com/Shaa-Yyu"
+    "name": "Local Workspace"
   },
-  "homepage": "https://github.com/Shaa-Yyu/dual-ai-dev",
-  "repository": "https://github.com/Shaa-Yyu/dual-ai-dev",
   "suggestedPrompts": [
-    "Check dual-ai-dev bridge health and probe both read-only and workspace-write Codex sandboxes",
-    "Start a new Dual-AI task in the shared workspace: recommend models first and wait for my selection",
-    "List unfinished Dual-AI runs and resume from the last handoff checkpoint"
+    "检查多 Agent 桥接健康状态（同时活体探活 Codex 和 DeepSeek Harness 的 OpenCode Go V4.1 Flash）",
+    "打开侧边栏「多 Agent 任务树」查看当前协同任务与子 Agent 状态",
+    "按多 Agent 协同工作流启动新任务：先给我推荐分工、模式（串行/并行/互审）、三方模型和交付规范，确认后开工"
   ]
 }

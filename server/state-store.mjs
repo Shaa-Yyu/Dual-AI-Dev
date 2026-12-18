@@ -21,19 +21,24 @@ export function createStateStore(metaDir) {
   const runsDir = ensureDir(path.join(metaDir, "runs"));
   const locksDir = ensureDir(path.join(metaDir, "locks"));
 
-  function repoHash(repoPath) {
+  function targetHash(targetPath) {
     const norm = process.platform === "win32"
-      ? path.resolve(repoPath).toLowerCase()
-      : path.resolve(repoPath);
+      ? path.resolve(targetPath).toLowerCase()
+      : path.resolve(targetPath);
     return crypto.createHash("sha256").update(norm).digest("hex").slice(0, 16);
   }
 
-  function lockFilePath(repoPath) {
-    return path.join(locksDir, `${repoHash(repoPath)}.lock.json`);
+  function lockFilePath(targetPath) {
+    return path.join(locksDir, `${targetHash(targetPath)}.lock.json`);
   }
 
-  function acquireRepoLock(repoPath, info) {
-    const filePath = lockFilePath(repoPath);
+  /**
+   * Acquires an exclusive write lock for a specific working directory/worktree.
+   * Read-only tasks do NOT need an exclusive write lock, enabling safe parallel reviews/research
+   * and parallel writes in non-overlapping directories or git worktrees.
+   */
+  function acquireWriteLock(targetPath, info) {
+    const filePath = lockFilePath(targetPath);
     if (fs.existsSync(filePath)) {
       try {
         const existing = JSON.parse(fs.readFileSync(filePath, "utf8"));
@@ -41,22 +46,23 @@ export function createStateStore(metaDir) {
         const childAlive = existing.childPid ? isProcessAlive(existing.childPid) : false;
         if (ownerAlive || childAlive) {
           throw new Error(
-            `Serial lock active for repository "${repoPath}" (job=${existing.jobId}, mode=${existing.mode}, startedAt=${existing.startedAt}). ` +
-            `Wait for it to finish or cancel it before starting another Codex task.`
+            `Write lock active for "${targetPath}" (engine=${existing.engine || "unknown"}, job=${existing.jobId}, mode=${existing.mode}, startedAt=${existing.startedAt}). ` +
+            `Wait for it to finish, cancel it, or use a separate directory / git worktree for parallel writes.`
           );
         }
       } catch (err) {
-        if (err.message.startsWith("Serial lock active")) throw err;
+        if (err.message.startsWith("Write lock active")) throw err;
         // Corrupted lock file: safe to overwrite.
       }
     }
 
     const payload = {
-      repoPath: path.resolve(repoPath),
+      targetPath: path.resolve(targetPath),
       ownerPid: process.pid,
       childPid: info.childPid || null,
       runId: info.runId,
       jobId: info.jobId,
+      engine: info.engine || "codex",
       mode: info.mode,
       startedAt: new Date().toISOString(),
     };
@@ -64,8 +70,8 @@ export function createStateStore(metaDir) {
     return payload;
   }
 
-  function updateRepoLock(repoPath, patch) {
-    const filePath = lockFilePath(repoPath);
+  function updateWriteLock(targetPath, patch) {
+    const filePath = lockFilePath(targetPath);
     if (!fs.existsSync(filePath)) return;
     try {
       const current = JSON.parse(fs.readFileSync(filePath, "utf8"));
@@ -75,8 +81,8 @@ export function createStateStore(metaDir) {
     }
   }
 
-  function releaseRepoLock(repoPath, expectedJobId = null) {
-    const filePath = lockFilePath(repoPath);
+  function releaseWriteLock(targetPath, expectedJobId = null) {
+    const filePath = lockFilePath(targetPath);
     if (!fs.existsSync(filePath)) return;
     try {
       if (expectedJobId) {
@@ -87,6 +93,27 @@ export function createStateStore(metaDir) {
     } catch {
       // ignore
     }
+  }
+
+  function listActiveLocks() {
+    if (!fs.existsSync(locksDir)) return [];
+    const results = [];
+    for (const file of fs.readdirSync(locksDir)) {
+      if (!file.endsWith(".lock.json")) continue;
+      const full = path.join(locksDir, file);
+      try {
+        const payload = JSON.parse(fs.readFileSync(full, "utf8"));
+        const alive = isProcessAlive(payload.ownerPid) || (payload.childPid ? isProcessAlive(payload.childPid) : false);
+        if (alive) {
+          results.push(payload);
+        } else {
+          fs.unlinkSync(full);
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return results;
   }
 
   function runDir(runId) {
@@ -101,17 +128,17 @@ export function createStateStore(metaDir) {
     return ensureDir(path.join(runDir(runId), "jobs", jobId));
   }
 
-  function generateRunId(repoPath) {
-    const slug = path.basename(path.resolve(repoPath)).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 24) || "repo";
+  function generateRunId(workspacePath) {
+    const slug = path.basename(path.resolve(workspacePath)).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 24) || "task";
     const stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
     const rand = crypto.randomBytes(3).toString("hex");
     return `${slug}-${stamp}-${rand}`;
   }
 
-  function generateJobId(mode) {
+  function generateJobId(engine, mode) {
     const stamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
     const rand = crypto.randomBytes(3).toString("hex");
-    return `${mode}-${stamp}-${rand}`;
+    return `${engine}-${mode}-${stamp}-${rand}`;
   }
 
   function saveRunState(state) {
@@ -132,10 +159,10 @@ export function createStateStore(metaDir) {
     return JSON.parse(fs.readFileSync(filePath, "utf8"));
   }
 
-  function listRuns({ repoPath = "", limit = 20 } = {}) {
+  function listRuns({ workspacePath = "", limit = 20 } = {}) {
     if (!fs.existsSync(runsDir)) return [];
-    const normFilter = repoPath
-      ? (process.platform === "win32" ? path.resolve(repoPath).toLowerCase() : path.resolve(repoPath))
+    const normFilter = workspacePath
+      ? (process.platform === "win32" ? path.resolve(workspacePath).toLowerCase() : path.resolve(workspacePath))
       : "";
     const entries = fs.readdirSync(runsDir, { withFileTypes: true });
     const runs = [];
@@ -145,10 +172,11 @@ export function createStateStore(metaDir) {
       if (!fs.existsSync(stateFile)) continue;
       try {
         const st = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+        const stPath = st.workspacePath || st.repoPath || "";
         if (normFilter) {
           const stNorm = process.platform === "win32"
-            ? path.resolve(st.repoPath || "").toLowerCase()
-            : path.resolve(st.repoPath || "");
+            ? path.resolve(stPath).toLowerCase()
+            : path.resolve(stPath);
           if (stNorm !== normFilter) continue;
         }
         runs.push(st);
@@ -158,6 +186,71 @@ export function createStateStore(metaDir) {
     }
     runs.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
     return runs.slice(0, limit);
+  }
+
+  /**
+   * Upserts one or more nodes inside `runState.taskTree.nodes` and persists state.json.
+   */
+  function upsertTaskNodes(runId, nodesInput = []) {
+    const state = loadRunState(runId);
+    const tree = state.taskTree && Array.isArray(state.taskTree.nodes)
+      ? { ...state.taskTree, nodes: [...state.taskTree.nodes] }
+      : { nodes: [] };
+
+    const now = new Date().toISOString();
+    for (const patch of nodesInput) {
+      if (!patch || !patch.id) continue;
+      const idx = tree.nodes.findIndex((n) => n.id === patch.id);
+      if (idx >= 0) {
+        const prev = tree.nodes[idx];
+        const nextStatus = patch.status || prev.status;
+        tree.nodes[idx] = {
+          ...prev,
+          ...patch,
+          startedAt:
+            patch.startedAt !== undefined
+              ? patch.startedAt
+              : prev.startedAt || (nextStatus === "running" || nextStatus === "in_progress" ? now : null),
+          completedAt:
+            patch.completedAt !== undefined
+              ? patch.completedAt
+              : ["completed", "done", "failed", "cancelled", "skipped"].includes(nextStatus)
+                ? (prev.completedAt || now)
+                : prev.completedAt || null,
+          updatedAt: now,
+        };
+      } else {
+        const status = patch.status || "pending";
+        tree.nodes.push({
+          id: patch.id,
+          parentId: patch.parentId ?? null,
+          title: patch.title || patch.id,
+          agent: patch.agent || patch.engine || "antigravity",
+          engine: patch.engine || patch.agent || "antigravity",
+          model: patch.model || null,
+          provider: patch.provider || null,
+          mode: patch.mode || "task",
+          sandbox: patch.sandbox || null,
+          status,
+          summary: patch.summary || "",
+          jobId: patch.jobId || null,
+          workDir: patch.workDir || null,
+          artifacts: Array.isArray(patch.artifacts) ? patch.artifacts : [],
+          changedFiles: Array.isArray(patch.changedFiles) ? patch.changedFiles : [],
+          recentActivity: Array.isArray(patch.recentActivity) ? patch.recentActivity : [],
+          usage: patch.usage || null,
+          error: patch.error || null,
+          startedAt: status === "running" || status === "in_progress" ? now : (patch.startedAt || null),
+          completedAt: ["completed", "done", "failed", "cancelled", "skipped"].includes(status) ? now : null,
+          updatedAt: now,
+        });
+      }
+    }
+
+    return saveRunState({
+      ...state,
+      taskTree: tree,
+    });
   }
 
   function saveJobMeta(runId, jobId, meta) {
@@ -198,9 +291,14 @@ export function createStateStore(metaDir) {
   return {
     runsDir,
     locksDir,
-    acquireRepoLock,
-    updateRepoLock,
-    releaseRepoLock,
+    acquireWriteLock,
+    updateWriteLock,
+    releaseWriteLock,
+    // Backward-compatible aliases
+    acquireRepoLock: acquireWriteLock,
+    updateRepoLock: updateWriteLock,
+    releaseRepoLock: releaseWriteLock,
+    listActiveLocks,
     generateRunId,
     generateJobId,
     runDir,
@@ -208,6 +306,7 @@ export function createStateStore(metaDir) {
     saveRunState,
     loadRunState,
     listRuns,
+    upsertTaskNodes,
     saveJobMeta,
     loadJobMeta,
     findJobById,

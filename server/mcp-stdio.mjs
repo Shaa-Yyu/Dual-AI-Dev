@@ -1,6 +1,8 @@
 /**
  * Zero-dependency MCP Stdio Server (JSON-RPC 2.0 over newline-delimited UTF-8 stdin/stdout).
- * Supports MCP protocol versions 2025-03-26 and 2024-11-05.
+ * Supports MCP protocol versions 2025-03-26 and 2024-11-05, including:
+ * - tools/list & tools/call (with _meta, title, and structuredContent for MCP Apps)
+ * - resources/list & resources/read (for ui:// MCP App resources)
  * All diagnostics are strictly written to stderr so stdout stays valid JSON-RPC.
  */
 
@@ -12,6 +14,7 @@ export class McpStdioServer {
   constructor({ name, version }) {
     this.serverInfo = { name, version };
     this.tools = new Map();
+    this.resources = new Map();
     this.initialized = false;
   }
 
@@ -19,12 +22,39 @@ export class McpStdioServer {
     if (!definition?.name) {
       throw new Error("Tool definition requires a name");
     }
+    const def = {
+      name: definition.name,
+      description: definition.description || "",
+      inputSchema: definition.inputSchema || { type: "object", properties: {} },
+    };
+    if (definition.title) def.title = definition.title;
+    if (definition._meta && typeof definition._meta === "object") {
+      def._meta = definition._meta;
+    }
+    if (definition.annotations && typeof definition.annotations === "object") {
+      def.annotations = definition.annotations;
+    }
     this.tools.set(definition.name, {
-      definition: {
-        name: definition.name,
-        description: definition.description || "",
-        inputSchema: definition.inputSchema || { type: "object", properties: {} },
-      },
+      definition: def,
+      handler,
+    });
+  }
+
+  registerResource(definition, handler) {
+    if (!definition?.uri) {
+      throw new Error("Resource definition requires a uri");
+    }
+    const def = {
+      uri: definition.uri,
+      name: definition.name || definition.uri,
+      mimeType: definition.mimeType || "text/plain",
+    };
+    if (definition.description) def.description = definition.description;
+    if (definition._meta && typeof definition._meta === "object") {
+      def._meta = definition._meta;
+    }
+    this.resources.set(definition.uri, {
+      definition: def,
       handler,
     });
   }
@@ -62,6 +92,7 @@ export class McpStdioServer {
           protocolVersion: negotiated,
           capabilities: {
             tools: { listChanged: false },
+            resources: { subscribe: false, listChanged: false },
           },
           serverInfo: this.serverInfo,
         });
@@ -94,7 +125,17 @@ export class McpStdioServer {
         try {
           const raw = await entry.handler(args);
           if (raw && typeof raw === "object" && Array.isArray(raw.content)) {
-            this.sendResult(id, raw);
+            const payload = {
+              content: raw.content,
+              isError: Boolean(raw.isError),
+            };
+            if (raw.structuredContent !== undefined) {
+              payload.structuredContent = raw.structuredContent;
+            }
+            if (raw._meta !== undefined) {
+              payload._meta = raw._meta;
+            }
+            this.sendResult(id, payload);
           } else {
             const text = typeof raw === "string" ? raw : JSON.stringify(raw, null, 2);
             this.sendResult(id, {
@@ -113,7 +154,32 @@ export class McpStdioServer {
       }
 
       if (method === "resources/list") {
-        if (!isNotification) this.sendResult(id, { resources: [] });
+        const resources = Array.from(this.resources.values()).map((entry) => entry.definition);
+        if (!isNotification) this.sendResult(id, { resources });
+        return;
+      }
+
+      if (method === "resources/read") {
+        const uri = params?.uri;
+        const entry = this.resources.get(uri);
+        if (!entry) {
+          this.sendError(id, -32002, `Resource not found: ${uri}`);
+          return;
+        }
+        const raw = await entry.handler(uri);
+        if (raw && typeof raw === "object" && Array.isArray(raw.contents)) {
+          this.sendResult(id, raw);
+        } else {
+          const contentItem = {
+            uri: entry.definition.uri,
+            mimeType: entry.definition.mimeType,
+            text: typeof raw === "string" ? raw : String(raw?.text ?? ""),
+          };
+          if (raw?._meta || entry.definition._meta) {
+            contentItem._meta = raw?._meta || entry.definition._meta;
+          }
+          this.sendResult(id, { contents: [contentItem] });
+        }
         return;
       }
 
@@ -147,11 +213,11 @@ export class McpStdioServer {
       try {
         parsed = JSON.parse(trimmed);
       } catch (err) {
-        process.stderr.write(`[codex-bridge] Invalid JSON on stdin: ${err.message}\n`);
+        process.stderr.write(`[multi-agent-bridge] Invalid JSON on stdin: ${err.message}\n`);
         return;
       }
       this.handleMessage(parsed).catch((err) => {
-        process.stderr.write(`[codex-bridge] Unhandled error: ${err.stack || err.message}\n`);
+        process.stderr.write(`[multi-agent-bridge] Unhandled error: ${err.stack || err.message}\n`);
       });
     });
 

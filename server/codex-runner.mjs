@@ -19,16 +19,22 @@ export function getSchemaPath(mode) {
   if (mode === "implement") return path.join(SCHEMAS_DIR, "implement.schema.json");
   if (mode === "review") return path.join(SCHEMAS_DIR, "review.schema.json");
   if (mode === "verify") return path.join(SCHEMAS_DIR, "verify.schema.json");
+  if (mode === "research") return path.join(SCHEMAS_DIR, "research.schema.json");
+  if (mode === "deliver") return path.join(SCHEMAS_DIR, "deliver.schema.json");
   return "";
 }
 
-export function sandboxForMode(mode) {
-  if (mode === "implement") return "workspace-write";
+export function sandboxForMode(mode, explicitSandbox = "") {
+  if (explicitSandbox === "read-only" || explicitSandbox === "workspace-write") {
+    return explicitSandbox;
+  }
+  if (mode === "implement" || mode === "deliver") return "workspace-write";
   return "read-only";
 }
 
 export function buildCodexArgs({
   mode,
+  sandbox = "",
   repoPath,
   model = DEFAULT_CODEX_MODEL,
   reasoningEffort = "",
@@ -41,7 +47,7 @@ export function buildCodexArgs({
   const effectiveModel = model || DEFAULT_CODEX_MODEL;
 
   if (resumeSessionId) {
-    const args = ["exec", "resume", "-m", effectiveModel, "--json"];
+    const args = ["exec", "resume", "-m", effectiveModel, "-c", 'approval_policy="never"', "--json"];
     if (reasoningEffort) {
       args.push("-c", `model_reasoning_effort="${reasoningEffort}"`);
     }
@@ -57,15 +63,17 @@ export function buildCodexArgs({
     return args;
   }
 
-  const sandbox = sandboxForMode(mode);
+  const resolvedSandbox = sandboxForMode(mode, sandbox);
   const args = [
     "exec",
     "-C",
     repoPath,
     "-s",
-    sandbox,
+    resolvedSandbox,
     "-m",
     effectiveModel,
+    "-c",
+    'approval_policy="never"',
     "--json",
   ];
   if (reasoningEffort) {
@@ -85,7 +93,6 @@ export function buildCodexArgs({
 
 /**
  * Extracts ground-truth telemetry from Codex CLI JSONL stdout + stderr.
- * Never trusts self-reported model fields for session_id, rate limits, or exit state.
  */
 export function parseCodexJsonl(jsonlText, stderrText = "") {
   let sessionId = null;
@@ -138,7 +145,6 @@ export function parseCodexJsonl(jsonlText, stderrText = "") {
       if (EFFORT_REJECT_RE.test(errMsg)) effortRejected = true;
     }
 
-    // Capture item activity and final agent message text
     const item = evt.item || null;
     if (item && typeof item === "object") {
       const itemType = String(item.type || "");
@@ -227,10 +233,11 @@ export function killProcessTree(pid) {
 }
 
 /**
- * Spawns Codex CLI directly via node.exe -> codex.js (no cmd.exe shell) with stdin prompt.
+ * Spawns Codex CLI directly via node.exe -> codex.js (or native executable) with stdin prompt.
  */
 export function spawnCodexProcess({
   mode,
+  sandbox = "",
   repoPath,
   prompt,
   model = DEFAULT_CODEX_MODEL,
@@ -256,6 +263,7 @@ export function spawnCodexProcess({
 
   const codexArgs = buildCodexArgs({
     mode,
+    sandbox,
     repoPath,
     model,
     reasoningEffort,
@@ -266,7 +274,11 @@ export function spawnCodexProcess({
     skipGitRepoCheck,
   });
 
-  const child = spawn(nodeBin, [codexEntry, ...codexArgs], {
+  const isNativeExecutable = !/\.(m?js|cjs)$/i.test(String(codexEntry || ""));
+  const spawnCmd = isNativeExecutable ? codexEntry : nodeBin;
+  const spawnArgs = isNativeExecutable ? codexArgs : [codexEntry, ...codexArgs];
+
+  const child = spawn(spawnCmd, spawnArgs, {
     cwd: repoPath,
     windowsHide: true,
     shell: false,
@@ -346,9 +358,10 @@ export function spawnCodexProcess({
 export function runCodexProbe({
   repoPath,
   mode = "review",
+  sandbox = "",
   model = DEFAULT_CODEX_MODEL,
   reasoningEffort = "",
-  prompt = 'Reply with exact text: CODEX_BRIDGE_OK',
+  prompt = "Reply with exact text: CODEX_BRIDGE_OK",
   tempDir,
   timeoutMs = 90000,
   nodeBin = DEFAULT_NODE_BIN,
@@ -359,6 +372,7 @@ export function runCodexProbe({
     let timer = null;
     const handle = spawnCodexProcess({
       mode,
+      sandbox,
       repoPath,
       prompt,
       model,
@@ -373,8 +387,9 @@ export function runCodexProbe({
         if (timer) clearTimeout(timer);
         resolve({
           ...res,
+          engine: "codex",
           mode,
-          sandbox: sandboxForMode(mode),
+          sandbox: sandboxForMode(mode, sandbox),
           model,
           reasoningEffort: reasoningEffort || null,
           durationMs: Date.now() - startedAt,
@@ -393,8 +408,9 @@ export function runCodexProbe({
         structured: null,
         rawLastMessage: "",
         stderrTail: "",
+        engine: "codex",
         mode,
-        sandbox: sandboxForMode(mode),
+        sandbox: sandboxForMode(mode, sandbox),
         model,
         reasoningEffort: reasoningEffort || null,
         durationMs: Date.now() - startedAt,

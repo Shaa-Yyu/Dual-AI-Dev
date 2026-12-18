@@ -1,7 +1,7 @@
-<h1 align="center">Dual-AI Dev</h1>
+<h1 align="center">Multi-Agent Dev (<code>dual-ai-dev</code> v2.0)</h1>
 
 <p align="center">
-  <strong>Local-first Gemini (Antigravity) × Codex (GPT) collaborative development workflow plugin — single entry in Antigravity, zero-dependency MCP bridge, pre-start model selection, read-only code review, and hard Git guardrails.</strong>
+  <strong>Local-first Antigravity × Codex CLI × DeepSeek Harness collaborative platform — single entry in Antigravity, zero-runtime-dep MCP bridge, dual-mode Git/general workspaces, controlled parallelism, cross-review, standardized delivery protocols, and an interactive Antigravity Sidebar Task Tree MCP App.</strong>
 </p>
 
 <p align="center">
@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Antigravity%20Plugin-2563EB" alt="Antigravity Plugin" />
-  <img src="https://img.shields.io/badge/Bridge-Zero--Dep%20Node%20MCP-059669" alt="Zero-Dep Node MCP" />
+  <img src="https://img.shields.io/badge/Version-2.0.0-2563EB" alt="Version 2.0.0" />
+  <img src="https://img.shields.io/badge/Platform-Antigravity%20Plugin%20%2B%20MCP%20App-059669" alt="Antigravity Plugin" />
+  <img src="https://img.shields.io/badge/Engines-Gemini%20%C3%97%20Codex%20%C3%97%20DSH-7C3AED" alt="Three-Way Engines" />
   <img src="https://img.shields.io/badge/Node.js-18%2B-339933" alt="Node.js 18+" />
-  <img src="https://img.shields.io/badge/Codex%20CLI-Local%20Subscription-111827" alt="Codex CLI" />
   <img src="https://img.shields.io/badge/License-MIT-F59E0B" alt="MIT License" />
 </p>
 
@@ -20,38 +20,39 @@
 
 ## Overview
 
-**Dual-AI Dev (`dual-ai-dev`)** is a lightweight, zero-dependency **Antigravity Plugin** that operationalizes the **Dual-AI Collaborative Development Workflow (V1.1)** between **Gemini (Antigravity)** and **Codex CLI (GPT)** on your local machine — reusing your existing **Google AI Pro + ChatGPT Plus** subscriptions with **no extra API keys required**.
+**Multi-Agent Dev (`dual-ai-dev` v2.0)** upgrades the original Gemini × Codex V1.1 plugin into a full **three-way local multi-agent orchestration platform** bridging **Antigravity (Gemini)**, **local Codex CLI**, and **local DeepSeek Harness (`dsh`)** — reusing your existing local subscriptions and OpenCode Go / DeepSeek credentials with **no extra API keys required**.
 
-Submit a requirement once in Antigravity, pick your preferred models, and let both agents relay serially on a dedicated Git task branch until verified delivery lands right back in the same conversation.
+Submit a requirement and desired delivery format once in Antigravity, confirm the recommended division of labor, collaboration mode, and models (Phase 0), and watch all three agents collaborate in real time inside the **Antigravity Sidebar Task Tree (`多 Agent 任务树`)**.
 
-### Role Division
+### Three-Way Role Division & Default Model Policy
 
-| Role | Ownership |
-|---|---|
-| **Human Developer** | Requirement confirmation, pre-start model choice, major architectural decisions, final acceptance & Git merge |
-| **Gemini (Antigravity)** | Orchestrator & engineering executor — project scaffolding, low-risk CRUD, frontend, OpenAPI client generation, browser integration/E2E, review finding fixes |
-| **Codex (GPT CLI)** | Core developer & independent reviewer — architecture check, core business services, transactions, concurrency, auth/RBAC, high-risk & integration tests, read-only code review & fix verification |
+| Agent | Default Model / Plan | Default Ownership |
+|---|---|---|
+| **Antigravity (Gemini)** | **Current conversation model** (`browser` subagent uses `flash`) | **Orchestrator & Final Delivery Lead** — Phase 0 planning, sidebar Task Tree management, scaffolding, frontend/HTML/PPT implementation, live browser visual verification, review fixes, final acceptance report |
+| **Codex CLI** | **`gpt-6.3-astra`** (default **low/medium** reasoning effort, confirmed per task) | **Core Engineer & Independent Reviewer** — architecture feasibility checks (`architecture_blocked`), core backend/transactions/auth/concurrency, high-risk tests, read-only code review & fix verification |
+| **DeepSeek Harness (`dsh`)** | **`opencode-go/deepseek-v4.1-flash`** (pinned to V4.1 Flash; **never auto-switches** models unless explicitly requested) | **Rapid Researcher, Document Drafter & Parallel/Cross-Review Partner** — fast research, Chinese/bilingual reports & outlines, parallel implementation in separate folders/`git worktree`, Codex × DSH cross-review |
 
 ---
 
-## Key Features
+## Key Features (v2.0)
 
-- **Single Entry, End-to-End Relay**: Kick off work in Antigravity, confirm requirements and models once (Phase 0), and let the orchestrator automatically drive the serial relay (`implement → review → fix → verify`) while pausing only on major architectural concerns, blockers/rate limits, or final acceptance.
-- **Pre-Start Model Recommendation & Selection**: Before writing any code, inspects `.dual-ai/config.json` for locally verified Codex models and presets (`economy` / `balanced` / `deep`), recommends both Antigravity UI model tier and per-stage Codex models, and waits for your selection. Unverified custom models can be live-probed before work begins.
-- **Dedicated Shared Workspace Whitelist**: Isolates all Dual-AI repositories inside a dedicated workspace root (e.g., `~/DualAI-Workspace` or `H:\DualAI-Workspace`). The bridge strictly rejects any path outside allowed roots.
-- **Zero-Dependency Local MCP Bridge (`codex-bridge`)**: Pure Node.js ESM MCP Stdio server with no `npm install` needed. Spawns `node -> @openai/codex/bin/codex.js` directly without `cmd.exe` shell quoting issues, passes prompts over UTF-8 `stdin`, and supports **45–60s long-polling** (`codex_start_task` / `codex_poll_task` / `codex_cancel_task`) so long Codex runs never time out.
-- **CLI Events as Ground Truth + Deterministic `docs/REVIEW.md`**:
-  - Extracts `session_id`, rate-limit signals, model rejections, token usage, and exit codes directly from Codex CLI JSONL events and process exit status — never trusting self-reported LLM text.
-  - Review and verification stages run strictly in Codex `-s read-only` sandbox and return structured JSON via `--output-schema`; the bridge deterministically renders and updates V1.1's 8-column `docs/REVIEW.md`.
-- **Complete 4-Category Git Audit & Anti-Cheating Guardrails**:
-  - Tracks **committed (`base..HEAD`), staged, unstaged, and untracked** files against `allowed_paths` / `forbidden_paths`.
-  - Detects deleted test files and newly added test skips (`test.skip`, `xit`, `@Disabled`, `@pytest.mark.skip`, etc.).
-  - Enforces per-repo serial locking with stale-PID recovery and durable resume state (`.dual-ai/runs/<run_id>/state.json`).
-  - Records real verification command exit codes and log tails (`codex_run_verification`).
-- **Defense-in-Depth Safety Boundaries**:
-  - **Antigravity `hooks.json`**: `PreToolUse` hook intercepts destructive Git commands (`git reset --hard`, `git push --force`, `git branch -D`, `git clean -f`, `git rebase`) on Antigravity's side and forces explicit confirmation.
-  - **Codex CLI Sandbox**: `workspace-write` for implementation, `read-only` for review and verification.
-  - **MCP Bridge**: Enforces workspace whitelist, clean handoff state, path boundaries, and deterministic report generation.
+- **Dual-Mode Workspace (Git + General Tasks)**:
+  - **Git mode**: dedicated task branch, clean handoff checks, 4-category Git change accounting (`committed`, `staged`, `unstaged`, `untracked`), path boundary enforcement, anti-test-deletion check, and deterministic `docs/REVIEW.md`.
+  - **General task mode**: non-Git folders (e.g., research, reports, PPT/HTML, scripts) audited via before/after directory file snapshots (`added` / `modified` / `deleted`) and expected deliverable existence checks.
+- **Three Collaboration Patterns + Controlled Parallelism**:
+  - **Serial Relay (`serial`)**, **Parallel Split (`parallel`)**, and **Cross Review (`cross_review`)**.
+  - Read-only tasks (`review`, `verify`, `research`) run concurrently with zero lock contention; write tasks (`implement`, `deliver`) acquire fine-grained per-directory locks (use `target_subdir` or `worktree_branch` for isolated parallel writes).
+  - Batch long-polling (`multi_poll_tasks`) monitors multiple Codex & DSH jobs concurrently and wakes as soon as any job finishes.
+- **DeepSeek Harness 1+3 Fusion Runner**:
+  - Dynamically syncs `llm-pi-ai` (`opencode-go` / `opencode`) routes and local credentials from your `dsh` profile via `--patch`, injecting per-job `x-opencode-session` headers and non-interactive headless `sandbox-policy` + `approval: never`.
+  - Mounts a lightweight custom Cordis Runner (`server/dsh-cordis-runner/`) for live JSONL event streaming and session resume, with automatic fallback to standard `dsh-headless` if needed.
+- **Antigravity Sidebar Task Tree MCP App (`ui://multi-agent/task-tree.html`)**:
+  - Registered for both `aux_pane` (side pane) and `global` (left sidebar) entrypoints.
+  - Displays hierarchical parent/child task nodes, live pulse status indicators, per-agent model badges, streaming activity logs, clickable changed files & artifacts (opening directly in Antigravity `fileView`), delivery acceptance checklists, and one-click job cancellation.
+- **Three Built-In Delivery Protocols**:
+  1. **Git Code Repository (`code_repo`)**: task branch + real test exit codes + anti-test-deletion + single or Codex × DSH cross-review `docs/REVIEW.md`.
+  2. **PPT / HTML Interactive Pages (`ppt_html`)**: generated assets + mandatory `browser` subagent live rendering & screenshot visual inspection.
+  3. **Structured Documents / Research Reports (`doc_report`)**: `.md` / `.docx` / `.pdf` / `.xlsx` / `.csv` + source/data/file existence verification checklist.
 
 ---
 
@@ -59,170 +60,68 @@ Submit a requirement once in Antigravity, pick your preferred models, and let bo
 
 ```mermaid
 flowchart TD
-    Human["Human Developer\n(Single Entry in Antigravity)"] --> AGY["Antigravity / Gemini\nOrchestrator + Executor\n(dual-ai-workflow Skill + Git Safety Hook)"]
-    AGY -->|"MCP Stdio\n(start / long-poll / audit / verify)"| Bridge["codex-bridge MCP Server\n(Zero-Dep Node.js ESM)"]
-    Bridge -->|"Workspace Whitelist\nSerial Lock + 4-Cat Git Audit"| Repo["Dedicated Shared Workspace\n<WorkspaceRoot>/projects/<repo>\n(Dedicated Git Task Branch)"]
-    Bridge -->|"Direct node -> codex.js\nstdin Prompt + --json + --output-schema"| Codex["Local Codex CLI\n-s workspace-write (Phase 2)\n-s read-only (Phase 4 & 6)"]
-    Codex -->|"JSONL Telemetry +\nStructured Findings"| Bridge
-    Bridge -->|"Deterministic Render"| Review["docs/REVIEW.md +\n.dual-ai/runs/<run_id>/state.json"]
+    Human["Human Developer\n(Single Entry in Antigravity)"] --> AGY["Antigravity / Gemini\nOrchestrator + Delivery Lead\n(dual-ai-workflow Skill + Git Safety Hook)"]
+    AGY -->|"MCP Stdio\n(9 multi_* tools)"| Bridge["multi-agent-bridge MCP Server\n(Node.js ESM + MCP Resources)"]
+    Bridge -.->|"MCP App\n(ui://multi-agent/task-tree.html)"| Sidebar["Antigravity Sidebar\nMulti-Agent Task Tree"]
+    Bridge -->|"codex exec --json\n--output-schema"| Codex["Local Codex CLI\nDefault: gpt-6.3-astra\n(low/medium effort)"]
+    Bridge -->|"dsh --profile headless --patch\nCustom Cordis Runner + Fallback"| DSH["Local DeepSeek Harness\nPinned: opencode-go/deepseek-v4.1-flash\n(OpenCode Go / DeepSeek)"]
+    Bridge -->|"Per-Dir / Worktree Locks\nGit + Snapshot Dual Audit"| WS["Allowed Workspaces\nDualAI (projects/ & tasks/)\n+ Extra Allowed Roots"]
 ```
 
 ---
 
-## Workflow Modes
+## MCP Tools (`multi-agent-bridge`)
 
-### 1. Full New Project Pipeline (V1.1 Phases 0 → 6)
-1. **Phase 0 (Human + Gemini)**: Confirm scope, architecture, ownership, and select models.
-2. **Phase 1 (Gemini)**: Initialize frontend/backend skeleton, DB & migrations, tests, OpenAPI auto-export, `AGENTS.md`, `.agents/rules/project.md`, `docs/PLAN.md`, low-risk CRUD → commit `chore: initialize project`.
-3. **Phase 2 (Codex `implement`)**: Check `PLAN.md`/models/migrations (pausing immediately if `architecture_blocked`), implement core services/auth/transactions/integration tests → audit & verify → commit `feat: implement backend core`.
-4. **Phase 3 (Gemini + `browser` subagent)**: Regenerate `docs/openapi.json` & frontend client, build UI/routes/auth guards, run live browser E2E & lint → commit `feat: implement frontend and integration`.
-5. **Phase 4 (Codex `review` · read-only)**: Independent review of complete diff → bridge writes `docs/REVIEW.md`.
-6. **Phase 5 (Gemini)**: Fix findings in `Critical → High → Medium → Low` order, run full verification & test integrity audit → commit `fix: resolve review findings`.
-7. **Phase 6 (Codex `verify` · read-only)**: Incremental verification of Phase 5 diff + `docs/REVIEW.md` + real test logs (saving quota by avoiding full re-review) → final delivery report in the original conversation.
-
-### 2. Existing-Repo Delta Loop (Small Feature / Bugfix)
-`Phase 0 (Confirm & Pick Models) → Gemini Edit & Verify → Codex Read-Only Review (writes docs/REVIEW.md) → Gemini Fix (if needed) → Codex Read-Only Verify → Delivery Report`
-
----
-
-## MCP Tools Exposed by `codex-bridge`
+### Model-Visible Tools (9)
 
 | Tool | Purpose |
 |---|---|
-| `codex_check_health` | Check Node, Git, Codex CLI, workspace root, and run live `read-only` / `workspace-write` model probes |
-| `codex_workspace_config` | Read/update verified models, presets (`economy` / `balanced` / `deep`), and list resumable runs |
-| `codex_init_run` | Initialize or resume a durable run, validate Git cleanliness, record `baseCommit`, and lock model choices |
-| `codex_start_task` | Launch async Codex `implement` / `review` / `verify` task with serial repo lock and structured output schema |
-| `codex_poll_task` | Long-poll (up to 60s) for live JSONL activity or terminal result (with Git audit & `docs/REVIEW.md` output) |
-| `codex_cancel_task` | Terminate a running Codex process tree and release its serial lock |
-| `codex_audit_git` | Run 4-category Git change accounting, path boundary audit, and anti-test-deletion check |
-| `codex_run_verification` | Execute real build/test/lint commands and record ground-truth exit codes & log tails into run state |
+| `multi_check_health` | Check Node, Git, Codex CLI, DSH CLI, desktop OpenCode Go catalog, workspace roots, and run live read-only/write probes on Codex & DSH |
+| `multi_workspace_config` | Read/update models, presets, allowed roots, live desktop DSH model catalog, and list resumable runs |
+| `multi_init_run` | Initialize or resume a run (`git` or `general`), lock models/collaboration mode/delivery checklist, and create the root Task Tree |
+| `multi_task_tree` | Upsert hierarchical task nodes, update delivery checklist/status, and open/refresh the Antigravity sidebar Task Tree MCP App |
+| `multi_start_task` | Launch async Codex or DSH subtask (`implement` / `review` / `verify` / `research` / `deliver`) with per-path lock or isolated `worktree_branch` |
+| `multi_poll_tasks` | Batch long-poll (up to 55s) one or multiple concurrent Codex/DSH jobs, returning early when any job finishes or blocks |
+| `multi_cancel_task` | Kill a running job's process tree, release its write lock, and mark its Task Tree node cancelled |
+| `multi_audit_changes` | Run Git 4-category + test-integrity audit OR non-Git directory snapshot diff + deliverable existence check |
+| `multi_run_verification` | Execute real build/test/lint/script verification commands and persist ground-truth exit codes & logs |
+
+### App-Only UI Tools (`visibility: ["app"]`)
+
+- `app_get_task_tree` — live auto-refresh endpoint for the sidebar Task Tree UI.
+- `app_cancel_job` — allows cancelling a running subtask directly from the sidebar UI.
 
 ---
 
-## Prerequisites
-
-- **Antigravity Desktop** (with Google AI Pro or compatible account)
-- **Local Codex CLI** (`@openai/codex`, signed in via `codex login` with ChatGPT Plus or configured provider)
-- **Node.js 18+** (tested with Node.js 24)
-- **Git**
-
----
-
-## Quick Start
-
-### Windows (One-Click Installer)
+## Quick Start (Windows)
 
 ```powershell
-git clone https://github.com/Shaa-Yyu/dual-ai-dev.git
-cd dual-ai-dev
+git clone https://github.com/Shaa-Yyu/Dual-AI-Dev.git
+cd Dual-AI-Dev
 
-# Default workspace: %USERPROFILE%\DualAI-Workspace
-# Default model: gpt-5.6-sol (override with -DefaultModel if needed)
+# Optional: rebuild the single-file Sidebar Task Tree MCP App UI
+npm --prefix .\ui install
+npm --prefix .\ui run build
+
+# One-click install into %USERPROFILE%\.gemini\config\plugins\dual-ai-dev
 powershell -ExecutionPolicy Bypass -File .\install.ps1
-
-# Or specify a custom pure-ASCII workspace path and model:
-powershell -ExecutionPolicy Bypass -File .\install.ps1 `
-  -WorkspaceRoot "H:\DualAI-Workspace" `
-  -DefaultModel "gpt-5.6-sol"
 ```
 
-What `install.ps1` does:
-1. Auto-detects local `node`, `git`, and `@openai/codex/bin/codex.js`.
-2. Creates the shared workspace (`<WorkspaceRoot>\.dual-ai\`, `_templates\`, `projects\`) and writes initial `.dual-ai\config.json` (preserving existing config on reinstall).
-3. Installs the plugin to `%USERPROFILE%\.gemini\config\plugins\dual-ai-dev` with machine-resolved `mcp_config.json` and root `hooks.json`.
+`install.ps1` automatically detects `node`, `git`, the newest local **Codex Desktop `codex.exe`** (falling back to npm `@openai/codex`), **`@deepseek-ai/dsh`**, and your `~/.dsh/profiles/desktop/cordis.patch.yml` OpenCode Go catalog, then initializes `D:\AI\Workspaces\DualAI` (`projects/`, `tasks/`, `.dual-ai/`) and installs the plugin + MCP config + Git safety hook.
 
-### macOS / Linux (Manual Installation)
-
-1. Copy this repository into `~/.gemini/config/plugins/dual-ai-dev`.
-2. Create your shared workspace (e.g., `mkdir -p ~/DualAI-Workspace/projects`).
-3. Edit `~/.gemini/config/plugins/dual-ai-dev/mcp_config.json` to set `DUAL_AI_WORKSPACE_ROOT`, `CODEX_DEFAULT_MODEL`, and (if needed) `CODEX_ENTRY` pointing to `@openai/codex/bin/codex.js`.
-
-### Post-Install Setup in Antigravity
-
-1. **Reload / restart Antigravity Desktop** so `dual-ai-dev` and `codex-bridge` load.
-2. In Antigravity's **Projects** sidebar, click **`📁+` (Add Folder)** and select your shared workspace (`DualAI-Workspace`).
-3. **Verify Milestone 1 (Live MCP + Dual Sandbox Probe)**:
-   Open a conversation inside `DualAI-Workspace` and ask:
-   > Run `codex_check_health` with `probe_live: true` and `test_sandboxes: true` to verify both read-only and workspace-write Codex sandboxes from Antigravity.
-4. **Verify Milestone 2 (End-to-End Delta Loop)**:
-   Clone or add a Git worktree of a project into `<WorkspaceRoot>/projects/<repo>`, create a dedicated task branch, and ask Antigravity to execute a small change using `dual-ai-workflow`.
-
----
-
-## Configuration (`<WorkspaceRoot>/.dual-ai/config.json`)
-
-```json
-{
-  "version": 1,
-  "workspaceRoot": "H:\\DualAI-Workspace",
-  "extraAllowedRoots": [],
-  "maxReviewRounds": 2,
-  "codex": {
-    "defaultModel": "gpt-5.6-sol",
-    "verifiedModels": [
-      {
-        "id": "gpt-5.6-sol",
-        "notes": "Verified locally with ChatGPT Plus login"
-      }
-    ],
-    "defaultPreset": "balanced",
-    "presets": {
-      "economy":  { "stages": { "implement": { "model": "gpt-5.6-sol", "effort": "low" }, "review": { "model": "gpt-5.6-sol", "effort": "medium" }, "verify": { "model": "gpt-5.6-sol", "effort": "low" } } },
-      "balanced": { "stages": { "implement": { "model": "gpt-5.6-sol", "effort": "medium" }, "review": { "model": "gpt-5.6-sol", "effort": "high" }, "verify": { "model": "gpt-5.6-sol", "effort": "low" } } },
-      "deep":     { "stages": { "implement": { "model": "gpt-5.6-sol", "effort": "high" }, "review": { "model": "gpt-5.6-sol", "effort": "high" }, "verify": { "model": "gpt-5.6-sol", "effort": "medium" } } }
-    }
-  }
-}
-```
-
-> **Note on `reasoningEffort`**: If a configured Codex model does not support `model_reasoning_effort`, `codex-bridge` automatically retries once without the effort parameter so workflows never break on unsupported flags.
-
----
-
-## Project Structure
-
-```text
-dual-ai-dev/
-├── plugin.json                        # Antigravity plugin manifest
-├── mcp_config.json                    # MCP server config template
-├── hooks.json                         # PreToolUse Git safety hook config
-├── install.ps1                        # One-click Windows installer
-├── hooks/
-│   └── git-safety-guard.mjs           # Destructive Git command guard
-├── server/
-│   ├── index.mjs                      # MCP server & 8 workflow tools
-│   ├── mcp-stdio.mjs                  # Zero-dep JSON-RPC 2.0 Stdio transport
-│   ├── codex-runner.mjs               # Direct node -> codex.js runner & JSONL parser
-│   ├── git-guard.mjs                  # 4-category Git audit, test integrity & verifier
-│   ├── review-renderer.mjs            # Deterministic V1.1 docs/REVIEW.md renderer
-│   ├── state-store.mjs                # Durable run state & serial repo locks
-│   ├── config.mjs                     # Workspace whitelist & preset resolver
-│   └── schemas/                       # Strict JSON Schemas (implement/review/verify)
-├── skills/
-│   └── dual-ai-workflow/
-│       ├── SKILL.md                   # V1.1 orchestrator instructions
-│       └── templates/                 # AGENTS.md, project-rule.md, PLAN.md
-└── tests/
-    └── run-tests.mjs                  # Automated unit & MCP E2E test suite
-```
+After installing, **refresh `dual-ai-dev_multi-agent-bridge` in Antigravity MCP Servers** (or reload Antigravity Desktop):
+1. Open **「多 Agent 任务树」** from the side pane `+` menu or left sidebar.
+2. Submit any requirement + desired delivery format in chat; Antigravity will confirm models, Codex reasoning effort, collaboration pattern, and subtask ownership before starting.
 
 ---
 
 ## Running Tests
 
-No external dependencies required — run directly with Node.js built-in test runner:
+Zero runtime dependencies — run directly with Node.js built-in test runner:
 
 ```bash
 node --test tests/run-tests.mjs
 ```
-
----
-
-## Roadmap
-
-- **v1.0 (Current)**: Core Antigravity → MCP Bridge → Codex CLI serial relay, pre-start model recommendation & selection, isolated shared workspace, read-only structured review + deterministic `docs/REVIEW.md`, 4-category Git audit, anti-test-deletion check, durable resume state.
-- **v2.0 (Planned)**: Optional Antigravity side-pane MCP App delivery dashboard (live stage indicators, Codex event stream viewer, `REVIEW.md` progress bar, and per-run usage metrics) + multi-stack project scaffold presets.
 
 ---
 

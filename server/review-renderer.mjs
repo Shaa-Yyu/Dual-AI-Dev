@@ -60,7 +60,9 @@ function renderFindingsTable(findings = []) {
 }
 
 /**
- * Deterministically renders and writes docs/REVIEW.md from Codex read-only review output.
+ * Deterministically renders and writes docs/REVIEW.md from read-only review output (Codex or DSH).
+ * When `appendCrossReview` is true and docs/REVIEW.md already exists for the same run, appends a
+ * separate engine review section so Codex × DSH cross-review findings remain side-by-side without overwriting.
  */
 export function writeReviewMarkdown(repoPath, {
   runId,
@@ -68,19 +70,56 @@ export function writeReviewMarkdown(repoPath, {
   branch,
   baseCommit,
   headCommit,
+  engine = "codex",
   model,
   sessionId,
   reviewOutput,
+  appendCrossReview = false,
 }) {
   const findings = Array.isArray(reviewOutput?.findings) ? reviewOutput.findings : [];
   const counts = summarizeFindings(findings);
   const verdict = reviewOutput?.verdict || (counts.Critical === 0 && counts.High === 0 ? "pass" : "changes_requested");
   const summary = reviewOutput?.summary || "";
+  const engineLabel = engine === "dsh" ? "DeepSeek Harness (DSH)" : "Codex CLI";
+
+  const targetPath = path.join(repoPath, "docs", "REVIEW.md");
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+
+  if (appendCrossReview && fs.existsSync(targetPath)) {
+    const existing = fs.readFileSync(targetPath, "utf8").trimEnd() + "\n\n";
+    const crossLines = [
+      `## 交叉审查补充（${engineLabel} · Round ${round}）`,
+      "",
+      `- **Reviewer Engine**: \`${engine}\` (${engineLabel})`,
+      `- **Model**: \`${model || "-"}\``,
+      `- **Session ID**: \`${sessionId || "-"}\``,
+      `- **Verdict**: \`${verdict}\``,
+      `- **Open Findings**: Critical=${counts.Critical}, High=${counts.High}, Medium=${counts.Medium}, Low=${counts.Low} (Total Open=${counts.openTotal})`,
+      `- **Updated At**: ${new Date().toISOString()}`,
+      "",
+      "### 审查摘要",
+      "",
+      summary || "_无摘要。_",
+      "",
+      "### 问题清单",
+      "",
+      renderFindingsTable(findings),
+    ];
+    fs.writeFileSync(targetPath, existing + crossLines.join("\n"), "utf8");
+    return {
+      path: targetPath,
+      relativePath: "docs/REVIEW.md",
+      engine,
+      verdict,
+      counts,
+      appended: true,
+    };
+  }
 
   const lines = [
     "# Code Review Report (`docs/REVIEW.md`)",
     "",
-    "> Generated deterministically by `codex-bridge` from Codex read-only structured review output.",
+    `> Generated deterministically by \`multi-agent-bridge\` from ${engineLabel} read-only structured review output.`,
     "",
     "## 元信息",
     "",
@@ -89,8 +128,9 @@ export function writeReviewMarkdown(repoPath, {
     `- **Branch**: \`${branch || "-"}\``,
     `- **Base Commit**: \`${baseCommit || "-"}\``,
     `- **Reviewed HEAD**: \`${headCommit || "-"}\``,
-    `- **Codex Model**: \`${model || "-"}\``,
-    `- **Codex Session ID**: \`${sessionId || "-"}\``,
+    `- **Reviewer Engine**: \`${engine}\` (${engineLabel})`,
+    `- **Model**: \`${model || "-"}\``,
+    `- **Session ID**: \`${sessionId || "-"}\``,
     `- **Verdict**: \`${verdict}\``,
     `- **Open Findings**: Critical=${counts.Critical}, High=${counts.High}, Medium=${counts.Medium}, Low=${counts.Low} (Total Open=${counts.openTotal})`,
     `- **Updated At**: ${new Date().toISOString()}`,
@@ -104,25 +144,26 @@ export function writeReviewMarkdown(repoPath, {
     renderFindingsTable(findings),
   ];
 
-  const targetPath = path.join(repoPath, "docs", "REVIEW.md");
-  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
   fs.writeFileSync(targetPath, lines.join("\n"), "utf8");
   return {
     path: targetPath,
     relativePath: "docs/REVIEW.md",
+    engine,
     verdict,
     counts,
+    appended: false,
   };
 }
 
 /**
- * Appends Phase 6 Codex verification verdict and updates docs/REVIEW.md deterministically.
+ * Appends Phase 6 verification verdict (Codex or DSH) deterministically to docs/REVIEW.md.
  */
 export function writeVerifyMarkdown(repoPath, {
   runId,
   round = 1,
   branch,
   headCommit,
+  engine = "codex",
   model,
   sessionId,
   verifyOutput,
@@ -140,6 +181,7 @@ export function writeVerifyMarkdown(repoPath, {
   const combinedOpen = [...remaining, ...regressions];
   const counts = summarizeFindings(combinedOpen);
   const verdict = verifyOutput?.verdict || (counts.Critical === 0 && counts.High === 0 ? "pass" : "fail");
+  const engineLabel = engine === "dsh" ? "DeepSeek Harness (DSH)" : "Codex CLI";
 
   let existing = "";
   if (fs.existsSync(targetPath)) {
@@ -149,12 +191,13 @@ export function writeVerifyMarkdown(repoPath, {
   }
 
   const section = [
-    `## 阶段 6 修复核验（Round ${round}）`,
+    `## 修复核验（Round ${round} · ${engineLabel}）`,
     "",
     `- **Run ID**: \`${runId || "-"}\``,
     `- **Branch / HEAD**: \`${branch || "-"}\` @ \`${headCommit || "-"}\``,
-    `- **Codex Model**: \`${model || "-"}\``,
-    `- **Codex Session ID**: \`${sessionId || "-"}\``,
+    `- **Verifier Engine**: \`${engine}\` (${engineLabel})`,
+    `- **Model**: \`${model || "-"}\``,
+    `- **Session ID**: \`${sessionId || "-"}\``,
     `- **Verification Verdict**: \`${verdict}\``,
     `- **Resolved IDs**: ${resolvedIds.length ? resolvedIds.map((id) => `\`${id}\``).join(", ") : "_无_"}`,
     `- **Remaining Open (incl. Regressions)**: Critical=${counts.Critical}, High=${counts.High}, Medium=${counts.Medium}, Low=${counts.Low}`,
@@ -171,6 +214,7 @@ export function writeVerifyMarkdown(repoPath, {
   return {
     path: targetPath,
     relativePath: "docs/REVIEW.md",
+    engine,
     verdict,
     counts,
     resolvedIds,
